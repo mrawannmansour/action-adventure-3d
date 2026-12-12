@@ -150,9 +150,9 @@ mouse_filter = 2
 color = Color(1, 1, 1, 0.35)
 
 [node name="JumpButton" type="Button" parent="UI/HUD"]
-offset_left = 1090.0
+offset_left = 1100.0
 offset_top = 560.0
-offset_right = 1230.0
+offset_right = 1240.0
 offset_bottom = 700.0
 theme_override_font_sizes/font_size = 26
 text = "JUMP"

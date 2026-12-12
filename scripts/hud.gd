@@ -5,8 +5,11 @@ var joystick_radius := 110.0
 var knob_offset := Vector2.ZERO
 var visible_joystick := false
 
+var buttons := {}
+
 @onready var base: ColorRect = $StickBase
 @onready var knob: ColorRect = $StickKnob
+@onready var debug_label: Label = $DebugLabel
 
 
 func set_stick(center: Vector2, offset: Vector2, active: bool) -> void:
@@ -19,3 +22,77 @@ func set_stick(center: Vector2, offset: Vector2, active: bool) -> void:
 	base.size = Vector2(joystick_radius, joystick_radius) * 2.0
 	knob.position = center + offset - Vector2(34.0, 34.0)
 	knob.size = Vector2(68.0, 68.0)
+
+
+func _make_button(text: String, size: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.custom_minimum_size = Vector2(size, size)
+	b.size = Vector2(size, size)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.09, 0.12, 0.55)
+	sb.border_color = Color(1, 1, 1, 0.35)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(int(size * 0.5))
+	b.add_theme_stylebox_override("normal", sb)
+	var pressed := sb.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.35, 0.55, 0.85, 0.75)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_font_size_override("font_size", int(size * 0.24))
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	return b
+
+
+## Combat buttons sit on the lower right, in two rows, clear of the camera-drag area.
+func build_combat_buttons() -> Dictionary:
+	var layout := [
+		["attack", "HIT", 110.0, Vector2(-320.0, -130.0)],
+		["heavy", "HEAVY", 96.0, Vector2(-420.0, -160.0)],
+		["dodge", "DODGE", 96.0, Vector2(-166.0, -270.0)],
+		["block", "BLOCK", 96.0, Vector2(-290.0, -280.0)],
+		["lock", "LOCK", 80.0, Vector2(-400.0, -290.0)],
+	]
+	for entry in layout:
+		var key: String = entry[0]
+		var label: String = entry[1]
+		var size: float = entry[2]
+		var offset: Vector2 = entry[3]
+		var b := _make_button(label, size)
+		b.name = key.capitalize() + "Button"
+		add_child(b)
+		b.anchor_left = 1.0
+		b.anchor_top = 1.0
+		b.anchor_right = 1.0
+		b.anchor_bottom = 1.0
+		b.offset_left = offset.x
+		b.offset_top = offset.y
+		b.offset_right = offset.x + size
+		b.offset_bottom = offset.y + size
+		buttons[key] = b
+	return buttons
+
+
+func set_health(current: float, maximum: float) -> void:
+	var bar: Label = buttons.get("health_label", null)
+	if bar == null:
+		bar = Label.new()
+		bar.name = "HealthLabel"
+		bar.add_theme_font_size_override("font_size", 26)
+		bar.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+		add_child(bar)
+		bar.anchor_left = 0.0
+		bar.anchor_top = 0.0
+		bar.offset_left = 28.0
+		bar.offset_top = 52.0
+		buttons["health_label"] = bar
+	bar.text = "HP %d / %d" % [int(round(current)), int(round(maximum))]
+
+
+func button_at(pos: Vector2) -> bool:
+	for key in buttons:
+		var b = buttons[key]
+		if b is Button and b.visible and b.get_global_rect().has_point(pos):
+			return true
+	return false
