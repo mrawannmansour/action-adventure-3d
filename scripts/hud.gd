@@ -53,6 +53,7 @@ func build_combat_buttons() -> Dictionary:
 		["dodge", "DODGE", 96.0, Vector2(-166.0, -270.0)],
 		["block", "BLOCK", 96.0, Vector2(-290.0, -280.0)],
 		["lock", "LOCK", 80.0, Vector2(-400.0, -290.0)],
+		["use", "USE", 104.0, Vector2(-390.0, -120.0)],
 	]
 	for entry in layout:
 		var key: String = entry[0]
@@ -72,6 +73,37 @@ func build_combat_buttons() -> Dictionary:
 		b.offset_bottom = offset.y + size
 		buttons[key] = b
 	return buttons
+
+
+func set_prompt(text: String) -> void:
+	var b: Button = buttons.get("use", null)
+	if b == null:
+		return
+	b.visible = text != ""
+	if text != "":
+		b.text = text
+
+
+func show_toast(text: String) -> void:
+	var label: Label = buttons.get("toast_label", null)
+	if label == null:
+		label = Label.new()
+		label.name = "ToastLabel"
+		label.add_theme_font_size_override("font_size", 24)
+		label.add_theme_color_override("font_color", Color(1, 1, 0.85, 0.95))
+		add_child(label)
+		label.anchor_left = 0.5
+		label.anchor_top = 1.0
+		label.offset_left = -260.0
+		label.offset_top = -110.0
+		buttons["toast_label"] = label
+	label.text = text
+
+
+func clear_toast() -> void:
+	var label: Label = buttons.get("toast_label", null)
+	if label != null:
+		label.text = ""
 
 
 func set_health(current: float, maximum: float) -> void:

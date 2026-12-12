@@ -17,6 +17,8 @@ var camera_yaw := 0.0
 var alive := true
 var fighter: Fighter
 var dodge_dir := Vector3.ZERO
+var climb := ClimbController.new()
+var climb_wanted := false
 
 @onready var mesh_root: Node3D = $MeshRoot
 
@@ -37,6 +39,14 @@ func forward() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if climb.active:
+		var step := climb.tick(delta)
+		if step.has("position"):
+			global_position = step.position
+		velocity = Vector3.ZERO
+		return
+	climb.tick(delta)
+
 	fighter.facing = forward()
 	fighter.tick(delta)
 
@@ -72,6 +82,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, ACCEL * delta)
 
 	move_and_slide()
+
+	if climb_wanted and climb.can_start() and is_on_wall() and is_on_floor():
+		var landing = ClimbController.find_ledge(get_world_3d().direct_space_state, global_position, forward(), get_rid())
+		if landing != null:
+			climb.start(global_position, landing)
+			velocity = Vector3.ZERO
+			return
 
 
 func jump() -> void:
