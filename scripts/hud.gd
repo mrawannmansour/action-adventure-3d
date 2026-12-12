@@ -90,6 +90,39 @@ func set_health(current: float, maximum: float) -> void:
 	bar.text = "HP %d / %d" % [int(round(current)), int(round(maximum))]
 
 
+func set_stamina(current: float, maximum: float) -> void:
+	var bar: Label = buttons.get("stamina_label", null)
+	if bar == null:
+		bar = Label.new()
+		bar.name = "StaminaLabel"
+		bar.add_theme_font_size_override("font_size", 22)
+		bar.add_theme_color_override("font_color", Color(0.7, 0.9, 1, 0.9))
+		add_child(bar)
+		bar.anchor_left = 0.0
+		bar.anchor_top = 0.0
+		bar.offset_left = 28.0
+		bar.offset_top = 88.0
+		buttons["stamina_label"] = bar
+	var filled := int(round(20.0 * clampf(current / maxf(maximum, 1.0), 0.0, 1.0)))
+	bar.text = "STA " + "#".repeat(filled) + "-".repeat(20 - filled)
+
+
+func set_kills(count: int) -> void:
+	var bar: Label = buttons.get("kill_label", null)
+	if bar == null:
+		bar = Label.new()
+		bar.name = "KillLabel"
+		bar.add_theme_font_size_override("font_size", 26)
+		bar.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+		add_child(bar)
+		bar.anchor_left = 0.5
+		bar.anchor_top = 0.0
+		bar.offset_left = -60.0
+		bar.offset_top = 28.0
+		buttons["kill_label"] = bar
+	bar.text = "KILLS %d" % count
+
+
 func button_at(pos: Vector2) -> bool:
 	for key in buttons:
 		var b = buttons[key]

@@ -2,6 +2,7 @@ extends Node3D
 
 const STICK_RADIUS := 110.0
 const ENEMY_SCENE := preload("res://scenes/enemy_scavenger.tscn")
+const GUARD_SCENE := preload("res://scenes/enemy_guard.tscn")
 const LOCK_CONE_DEG := 70.0
 const LOCK_RANGE := 18.0
 
@@ -19,7 +20,11 @@ var camera_last := Vector2.ZERO
 var jump_queued := false
 var locked: Node3D = null
 var spawn_points := [Vector3(0, 0, -8), Vector3(4.5, 0, -12), Vector3(-5, 0, -14)]
+var guard_points := [Vector3(-2.0, 0, -18), Vector3(7.0, 0, -20)]
 var down_timer := 0.0
+var kills := 0
+var hitstop := 0.0
+var respawn_queue: Array = []
 
 
 func _ready() -> void:
@@ -31,6 +36,8 @@ func _ready() -> void:
 	_setup_combat_buttons()
 	for p in spawn_points:
 		_spawn_enemy(p)
+	for p in guard_points:
+		_spawn_guard(p)
 	debug_label.text = "combat prototype"
 	set_process(true)
 
@@ -59,6 +66,21 @@ func _spawn_enemy(pos: Vector3) -> void:
 	e.position = pos
 	add_child(e)
 	e.setup(player)
+	e.tree_exiting.connect(func(): _on_enemy_gone("scav", pos))
+
+
+func _spawn_guard(pos: Vector3) -> void:
+	var g := GUARD_SCENE.instantiate()
+	g.position = pos
+	add_child(g)
+	g.setup(player)
+	g.tree_exiting.connect(func(): _on_enemy_gone("guard", pos))
+
+
+func _on_enemy_gone(kind: String, pos: Vector3) -> void:
+	kills += 1
+	hud.set_kills(kills)
+	respawn_queue.append({"kind": kind, "pos": pos, "time": 6.0})
 
 
 func _toggle_lock() -> void:
@@ -94,10 +116,25 @@ func _on_attack_window(damage: float, reach: float, arc_deg: float) -> void:
 			continue
 		if rad_to_deg(fwd.angle_to(to_e.normalized())) > arc_deg * 0.5:
 			continue
-		e.take_damage(damage, player.global_position)
+		var res = e.take_damage(damage, player.global_position)
+		if res is Dictionary:
+			_register_hit_feedback(bool(res.get("applied", false)), bool(res.get("blocked", false)))
 
 
-func _on_player_damaged(_amount: float, _blocked: bool) -> void:
+func _register_hit_feedback(applied: bool, blocked: bool) -> void:
+	if blocked:
+		camera_rig.shake(0.06, 0.12)
+		hitstop = 0.03
+		Engine.time_scale = 0.4
+		return
+	if applied:
+		camera_rig.shake(0.12, 0.16)
+		hitstop = 0.055
+		Engine.time_scale = 0.25
+
+
+func _on_player_damaged(amount: float, blocked: bool) -> void:
+	camera_rig.shake(0.05 if blocked else 0.16, 0.2)
 	hud.set_health(player.fighter.health, player.fighter.max_health)
 
 
@@ -121,6 +158,23 @@ func _process(delta: float) -> void:
 		var want_yaw := atan2(-to_l.x, -to_l.z)
 		camera_rig.yaw = lerp_angle(camera_rig.yaw, want_yaw, clampf(delta * 6.0, 0.0, 1.0))
 
+	if hitstop > 0.0:
+		hitstop -= delta / maxf(Engine.time_scale, 0.001)
+		if hitstop <= 0.0:
+			Engine.time_scale = 1.0
+	else:
+		Engine.time_scale = 1.0
+
+	if respawn_queue.size() > 0:
+		for entry in respawn_queue.duplicate():
+			entry.time -= delta
+			if entry.time <= 0.0:
+				respawn_queue.erase(entry)
+				if entry.kind == "guard":
+					_spawn_guard(entry.pos)
+				else:
+					_spawn_enemy(entry.pos)
+
 	if down_timer > 0.0:
 		down_timer -= delta
 		if down_timer <= 0.0:
@@ -131,6 +185,7 @@ func _process(delta: float) -> void:
 			hud.set_health(player.fighter.health, player.fighter.max_health)
 
 	hud.set_health(player.fighter.health, player.fighter.max_health)
+	hud.set_stamina(player.fighter.stamina, player.fighter.stamina_max)
 
 	perf_timer -= delta
 	if perf_timer > 0.0:

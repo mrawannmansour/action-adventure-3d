@@ -20,6 +20,7 @@ func _initialize() -> void:
 
 
 var frames := 0
+var await_frames := 0
 
 
 func _process(_delta: float) -> bool:
@@ -114,6 +115,21 @@ func _test_enemy_ai() -> void:
 	e.take_damage(12.0, e.global_position + Vector3(0, 0, 3))
 	check("enemy takes damage", e.fighter.health < before)
 	check("enemy staggers when hit", e.fighter.state == Fighter.State.HIT or e.fighter.is_dead())
+	var guard = load("res://scenes/enemy_guard.tscn").instantiate()
+	guard.position = Vector3(2, 0, -6)
+	scene.add_child(guard)
+	guard.setup(scene.player)
+	await_frames = 0
+	check("guard has own stats", float(guard.fighter.max_health) > float(e.fighter.max_health))
+	var g_before: float = guard.fighter.health
+	var front = guard.take_damage(20.0, guard.global_position + guard.fighter.facing * 2.0)
+	check("guard blocks a frontal hit", bool(front.blocked))
+	check("guard blocks most of the damage", float(front.damage) < 20.0 * 0.25)
+	check("blocked hit does not stagger guard", guard.fighter.state != Fighter.State.HIT)
+	var back = guard.take_damage(20.0, guard.global_position - guard.fighter.facing * 2.0)
+	check("guard takes full damage from behind", not bool(back.blocked))
+	check("guard still loses health overall", guard.fighter.health < g_before)
+
 	var p_before: float = scene.player.fighter.health
 	scene.player.take_hit(9.0, Vector3(0, 0, 1))
 	check("player takes damage", scene.player.fighter.health < p_before)
