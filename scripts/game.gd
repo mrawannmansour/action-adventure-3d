@@ -20,10 +20,25 @@ func _ready() -> void:
 	camera_rig.target = player
 	jump_button.button_down.connect(_on_jump_pressed)
 	debug_label.text = "foundation build"
+	set_process(true)
 
 
 func _on_jump_pressed() -> void:
 	jump_queued = true
+
+
+var perf_timer := 0.0
+
+
+func _process(delta: float) -> void:
+	perf_timer -= delta
+	if perf_timer > 0.0:
+		return
+	perf_timer = 0.5
+	var fps := Engine.get_frames_per_second()
+	var mem_mb := OS.get_static_memory_usage() / 1048576.0
+	var video_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+	debug_label.text = "FPS %d   MEM %.1f MB   VRAM %.1f MB" % [fps, mem_mb, video_mb]
 
 
 func _physics_process(_delta: float) -> void:
